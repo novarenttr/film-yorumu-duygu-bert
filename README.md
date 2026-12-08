@@ -90,7 +90,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 
 ### A. Deneyler (Google Colab, önerilen)
 1. `notebooks/colab_egitim.ipynb` dosyasını Colab'da açın, çalışma zamanını **T4 GPU** yapın.
-2. İlk hücredeki `REPO_URL` değerini bu deponun adresiyle değiştirin.
+2. İlk hücre bu depoyu otomatik indirir.
 3. Hücreleri sırayla çalıştırın; IMDb verisi otomatik indirilir.
 4. En sonda inen `ciktilar.zip` dosyasını bu proje klasörüne açın.
 
