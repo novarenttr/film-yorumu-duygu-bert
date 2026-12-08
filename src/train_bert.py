@@ -16,6 +16,8 @@ yalnızca en sonda, seçilen model için bir kez kullanılır.
 """
 import argparse
 import gc
+import inspect
+import math
 import json
 import shutil
 import tempfile
@@ -53,20 +55,34 @@ def softmax_pos(logits):
     return (e / e.sum(-1, keepdims=True))[:, 1]
 
 
+def make_training_args(**kw):
+    """transformers sürümleri arasında değişen parametre adlarını uyumlu hâle getirir."""
+    params = set(inspect.signature(TrainingArguments.__init__).parameters)
+    if "eval_strategy" not in params and "evaluation_strategy" in params:
+        kw["evaluation_strategy"] = kw.pop("eval_strategy")
+    dropped = [k for k in kw if k not in params]
+    if dropped:
+        print("Bu transformers sürümünde olmayan ayarlar atlandı:", dropped)
+    return TrainingArguments(**{k: v for k, v in kw.items() if k in params})
+
+
 def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     set_seed(config.RANDOM_STATE)
     model = AutoModelForSequenceClassification.from_pretrained(
         spec["hf_id"], num_labels=2,
         id2label=config.LABEL_NAMES, label2id={v: k for k, v in config.LABEL_NAMES.items()})
     bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
-    args = TrainingArguments(
+    # Isınma adımı sayısı doğrudan hesaplanır (yeni transformers sürümlerinde
+    # warmup_ratio parametresi kaldırıldı).
+    total_steps = math.ceil(len(train_ds) / config.BATCH_SIZE) * config.EPOCHS
+    args = make_training_args(
         output_dir=str(out_dir),
         learning_rate=lr,
         per_device_train_batch_size=config.BATCH_SIZE,
         per_device_eval_batch_size=config.BATCH_SIZE * 2,
         num_train_epochs=config.EPOCHS,
         weight_decay=config.WEIGHT_DECAY,
-        warmup_ratio=config.WARMUP_RATIO,
+        warmup_steps=int(config.WARMUP_RATIO * total_steps),
         lr_scheduler_type="linear",
         eval_strategy="epoch",
         save_strategy="epoch",
@@ -80,9 +96,11 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
         report_to="none",
         logging_steps=100,
     )
-    trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds,
-                      processing_class=tok, data_collator=DataCollatorWithPadding(tok),
-                      compute_metrics=compute_metrics)
+    trainer_kw = dict(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds,
+                      data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics)
+    # Eski sürümlerde "tokenizer", yenilerde "processing_class" adı kullanılır
+    tok_arg = "processing_class" if "processing_class" in inspect.signature(Trainer.__init__).parameters else "tokenizer"
+    trainer = Trainer(**trainer_kw, **{tok_arg: tok})
     t0 = time.time()
     trainer.train()
     train_time = time.time() - t0
