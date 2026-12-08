@@ -140,12 +140,14 @@ def run(lang, only=None, fast=False):
         prob = softmax_pos(logits)
 
         final_dir = config.MODEL_DIR / key
-        trainer.save_model(str(final_dir))
+        n_params = sum(p.numel() for p in trainer.model.parameters())
+        # Ağırlıklar yarım duyarlıkla (float16) kaydedilir: dosya boyutu yarıya iner,
+        # tahmin sonuçları pratikte değişmez. Arayüz yüklerken float32'ye çevirir.
+        trainer.model.half().save_pretrained(str(final_dir))
         tok.save_pretrained(str(final_dir))
         for p in Path(tempfile.gettempdir()).glob(f"_tmp_{key}_*"):
             shutil.rmtree(p, ignore_errors=True)
 
-        n_params = sum(p.numel() for p in trainer.model.parameters())
         save_results(key, spec["ad"], "BERT tabanlı", test, prob, extra={
             "hf_id": spec["hf_id"], "yil": spec["yil"], "kaynak": spec["kaynak"],
             "secilen_lr": lr, "dogrulama_macro_f1": float(val_f1),
