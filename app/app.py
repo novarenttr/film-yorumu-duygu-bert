@@ -31,6 +31,15 @@ def fig(name, caption=None):
         st.info(f"Bu grafik henüz üretilmedi ({name}). README'deki adımları izleyin.")
 
 
+def safe_csv(path):
+    """Dosya yoksa ya da boşsa None döndürür (arayüz çökmesin diye)."""
+    try:
+        df = pd.read_csv(path)
+        return df if len(df) else None
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        return None
+
+
 def label_text(prob):
     return "Olumlu 😊" if prob >= 0.5 else "Olumsuz 😞"
 
@@ -184,10 +193,10 @@ with tab3:
         with c2:
             fig("k_2_karisiklik.png")
             fig("k_4_hiz_basarim.png")
-        mc = config.RESULTS_DIR / "mcnemar.csv"
-        if mc.exists():
+        mc = safe_csv(config.RESULTS_DIR / "mcnemar.csv")
+        if mc is not None:
             st.subheader("Farklar istatistiksel olarak anlamlı mı? (McNemar testi)")
-            st.dataframe(pd.read_csv(mc), hide_index=True)
+            st.dataframe(mc, hide_index=True)
             st.caption("p değeri 0,05'ten küçükse iki modelin başarı farkı rastlantıyla açıklanamaz.")
 
 # ---------------------------------------------------------------- 4. veri & hata
@@ -216,10 +225,10 @@ with tab4:
     opts = {"tum_modellerin_yanildigi.csv": "Bütün modellerin yanıldığı yorumlar",
             "bert_dogru_klasik_yanlis.csv": "BERT'in doğru, klasik yöntemlerin yanlış bildiği yorumlar"}
     for f, title in opts.items():
-        p = err_dir / f
-        if p.exists():
-            with st.expander(title):
-                st.dataframe(pd.read_csv(p), hide_index=True)
+        ex = safe_csv(err_dir / f)
+        if ex is not None:
+            with st.expander(f"{title} ({len(ex)} örnek)"):
+                st.dataframe(ex, hide_index=True)
 
 # ---------------------------------------------------------------- 5. öneriler
 with tab5:
