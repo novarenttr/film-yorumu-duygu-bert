@@ -1,0 +1,20 @@
+# Temel bilimsel paketler
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+statsmodels>=0.14
+matplotlib>=3.8
+tabulate>=0.9
+openpyxl>=3.1
+joblib>=1.4
+
+# BERT modelleri (ModernBERT ve Ettin için transformers 4.48 ve üzeri gerekir)
+torch>=2.3
+transformers>=4.48
+datasets>=2.19
+accelerate>=0.30
+sentencepiece>=0.2   # DeBERTa-v3 sözlüğü için
+protobuf>=4.25
+
+# Arayüz
+streamlit>=1.40

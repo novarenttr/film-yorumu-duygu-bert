@@ -1,0 +1,150 @@
+"""3. adım (b): Üç BERT tabanlı modelin aynı koşullarda ince ayarı.
+
+GPU gerekir (Google Colab ücretsiz T4 yeterlidir; bkz. notebooks/colab_egitim.ipynb).
+
+Kullanım:
+    python -m src.train_bert --dil en                    # 3 modelin hepsi
+    python -m src.train_bert --dil en --model modernbert # tek model
+    python -m src.train_bert --dil en --hizli            # tek öğrenme oranı, deneme
+
+Adil karşılaştırma için her model:
+    - aynı eğitim / doğrulama / test bölmesini,
+    - aynı MAX_LEN, batch boyutu, epoch sayısı ve tohum değerini,
+    - aynı öğrenme oranı ızgarasını (config.LR_GRID) kullanır.
+Öğrenme oranı DOĞRULAMA kümesindeki macro F1'e göre seçilir; test kümesi
+yalnızca en sonda, seçilen model için bir kez kullanılır.
+"""
+import argparse
+import gc
+import json
+import shutil
+import time
+
+import numpy as np
+import torch
+from datasets import Dataset
+from sklearn.metrics import f1_score
+from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
+                          DataCollatorWithPadding, Trainer, TrainingArguments,
+                          set_seed)
+
+from src import config
+from src.data import load_split
+from src.metrics import save_results
+
+
+def tokenize_df(df, tok):
+    ds = Dataset.from_pandas(df[["text", "label"]].rename(columns={"label": "labels"}))
+    return ds.map(lambda b: tok(b["text"], truncation=True, max_length=config.MAX_LEN),
+                  batched=True, remove_columns=["text"])
+
+
+def compute_metrics(eval_pred):
+    logits, labels = eval_pred
+    preds = logits.argmax(-1)
+    return {"accuracy": float((preds == labels).mean()),
+            "macro_f1": float(f1_score(labels, preds, average="macro"))}
+
+
+def softmax_pos(logits):
+    e = np.exp(logits - logits.max(-1, keepdims=True))
+    return (e / e.sum(-1, keepdims=True))[:, 1]
+
+
+def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
+    set_seed(config.RANDOM_STATE)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        spec["hf_id"], num_labels=2,
+        id2label=config.LABEL_NAMES, label2id={v: k for k, v in config.LABEL_NAMES.items()})
+    bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    args = TrainingArguments(
+        output_dir=str(out_dir),
+        learning_rate=lr,
+        per_device_train_batch_size=config.BATCH_SIZE,
+        per_device_eval_batch_size=config.BATCH_SIZE * 2,
+        num_train_epochs=config.EPOCHS,
+        weight_decay=config.WEIGHT_DECAY,
+        warmup_ratio=config.WARMUP_RATIO,
+        lr_scheduler_type="linear",
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        save_total_limit=1,
+        load_best_model_at_end=True,
+        metric_for_best_model="macro_f1",
+        bf16=bf16,
+        fp16=torch.cuda.is_available() and not bf16,
+        seed=config.RANDOM_STATE,
+        data_seed=config.RANDOM_STATE,
+        report_to="none",
+        logging_steps=100,
+    )
+    trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds,
+                      processing_class=tok, data_collator=DataCollatorWithPadding(tok),
+                      compute_metrics=compute_metrics)
+    t0 = time.time()
+    trainer.train()
+    train_time = time.time() - t0
+    val_f1 = trainer.evaluate()["eval_macro_f1"]
+    return trainer, val_f1, train_time
+
+
+def run(lang, only=None, fast=False):
+    train, val, test = load_split("train"), load_split("val"), load_split("test")
+    grid = config.LR_GRID[:1] if fast else config.LR_GRID
+    specs = config.BERT_MODELS[lang]
+
+    for key, spec in specs.items():
+        if only and key not in only:
+            continue
+        print(f"\n===== {spec['ad']} ({spec['hf_id']}) =====")
+        tok = AutoTokenizer.from_pretrained(spec["hf_id"])
+        train_ds, val_ds, test_ds = (tokenize_df(d, tok) for d in (train, val, test))
+
+        search, best = [], None
+        for lr in grid:
+            out_dir = config.MODEL_DIR / f"_tmp_{key}_{lr}"
+            trainer, val_f1, train_time = train_one(key, spec, lr, train_ds, val_ds, tok, out_dir)
+            print(f"  lr={lr:g}  doğrulama macro F1={val_f1:.4f}")
+            search.append({"lr": lr, "val_macro_f1": float(val_f1), "egitim_suresi_sn": round(train_time, 1)})
+            if best is None or val_f1 > best[1]:
+                best = (trainer, val_f1, lr, train_time)  # eskisi bellekten silinir
+            del trainer
+            gc.collect()
+            torch.cuda.empty_cache()
+
+        trainer, val_f1, lr, train_time = best
+        t0 = time.time()
+        logits = trainer.predict(test_ds).predictions
+        infer_time = time.time() - t0
+        prob = softmax_pos(logits)
+
+        final_dir = config.MODEL_DIR / key
+        trainer.save_model(str(final_dir))
+        tok.save_pretrained(str(final_dir))
+        for p in config.MODEL_DIR.glob(f"_tmp_{key}_*"):
+            shutil.rmtree(p, ignore_errors=True)
+
+        n_params = sum(p.numel() for p in trainer.model.parameters())
+        save_results(key, spec["ad"], "BERT tabanlı", test, prob, extra={
+            "hf_id": spec["hf_id"], "yil": spec["yil"], "kaynak": spec["kaynak"],
+            "secilen_lr": lr, "dogrulama_macro_f1": float(val_f1),
+            "lr_aramasi": search,
+            "egitim_suresi_sn": round(train_time, 1),
+            "cikarim_suresi_1000_yorum_sn": round(1000 * infer_time / len(test), 3),
+            "parametre_sayisi": int(n_params),
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+        })
+        with open(final_dir / "proje_bilgisi.json", "w", encoding="utf-8") as f:
+            json.dump({"anahtar": key, **spec}, f, ensure_ascii=False, indent=2)
+        del trainer
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dil", choices=["en", "tr"], required=True, help="Yorumların dili")
+    ap.add_argument("--model", nargs="*", help="Yalnızca bu modeller (anahtar adları)")
+    ap.add_argument("--hizli", action="store_true", help="Yalnızca ilk öğrenme oranını dene")
+    a = ap.parse_args()
+    run(a.dil, a.model, a.hizli)

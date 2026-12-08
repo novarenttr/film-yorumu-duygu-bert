@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# Ham veri ve eğitilmiş modeller büyük olduğu için depoya konmaz
+data/raw/
+data/processed/
+models/*
+!models/.gitkeep
