@@ -208,6 +208,7 @@ with tab4:
         fig("eda_2_uzunluk_dagilimi.png")
         fig("eda_5_token_kapsami.png")
     fig("eda_4_ayirt_edici_kelimeler.png")
+    fig("eda_6_puan_dagilimi.png")
 
     st.header("Modeller nerede yanılıyor?")
     fig("k_5_uzunluk_hata.png")

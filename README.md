@@ -4,6 +4,20 @@ Yapay Zekâ ve Makine Öğrenmesi dönem projesi. 25.000 olumlu ve olumsuz film 
 **üç güncel BERT tabanlı model** ile **üç klasik yöntem** aynı koşullarda eğitilip karşılaştırılır.
 Sonuçlar, teknik bilgisi olmayan bir kullanıcının da kullanabileceği bir web arayüzüyle sunulur.
 
+## Veri
+
+**Stanford Large Movie Review Dataset (IMDb)**, Maas vd. (2011):
+<https://ai.stanford.edu/~amaas/data/sentiment/>. Veri kümesi araştırma amaçlı serbestçe
+kullanılabilir; kullananlardan Maas vd. (2011) makalesine atıf yapmaları istenir.
+Bu projede IMDb'nin eğitim bölümündeki **25.000 yorum** (12.500 olumlu, 12.500 olumsuz) kullanılır
+ve %70/%15/%15 oranında eğitim, doğrulama ve test kümelerine ayrılır. Her yorumun 1-10 arası IMDb
+puanı da dosya adından okunur (olumsuz: 1-4, olumlu: 7-10).
+
+```bash
+wget -P data/raw https://ai.stanford.edu/~amaas/data/sentiment/aclImdb_v1.tar.gz
+python -m src.data --girdi data/raw/aclImdb_v1.tar.gz
+```
+
 ## Katkı türü: Bilimsel katkı
 
 Çalışma, aynı problem için birden çok yöntemi **aynı koşullarda** karşılaştırır ve Pang, Lee ve
@@ -41,7 +55,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 | Ölçüt | Projede nerede |
 |---|---|
 | Veri kaynağı, ön işleme, eksik/aykırı değer, metin temizleme | `src/data.py`, `results/metrics/veri_raporu.json` |
-| En az 3 EDA grafiği | `src/eda.py` → 5 grafik (`results/figures/eda_*.png`) |
+| En az 3 EDA grafiği | `src/eda.py` → 6 grafik (`results/figures/eda_*.png`) |
 | Accuracy, macro F1, sınıf bazında Precision/Recall, confusion matrix, ROC AUC | `src/metrics.py`, `results/karsilastirma.csv` |
 | Eğitim/doğrulama/test ayrımı ve çapraz doğrulama | Tabakalı %70/%15/%15 bölme; klasik modellerde 5 katlı CV |
 | Hiperparametre ayarı | Klasik modellerde GridSearchCV, BERT'lerde öğrenme oranı araması |
@@ -76,7 +90,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 ### A. Deneyler (Google Colab, önerilen)
 1. `notebooks/colab_egitim.ipynb` dosyasını Colab'da açın, çalışma zamanını **T4 GPU** yapın.
 2. İlk hücredeki `REPO_URL` değerini bu deponun adresiyle değiştirin.
-3. Hücreleri sırayla çalıştırın; veri dosyanızı yüklemeniz istenecek.
+3. Hücreleri sırayla çalıştırın; IMDb verisi otomatik indirilir.
 4. En sonda inen `ciktilar.zip` dosyasını bu proje klasörüne açın.
 
 ### B. Kendi bilgisayarınızda
@@ -84,7 +98,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m src.data --girdi data/raw/yorumlar.csv   # temizleme ve bölme
+python -m src.data --girdi data/raw/aclImdb_v1.tar.gz   # temizleme ve bölme
 python -m src.eda                                  # grafikler
 python -m src.baselines                            # klasik modeller
 python -m src.train_bert --dil en                  # 3 BERT modeli (GPU gerekir)

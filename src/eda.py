@@ -109,6 +109,20 @@ def run():
     _save(fig, "eda_5_token_kapsami.png")
     ozet["max_len_icinde_kalan_oran"] = float((approx_tokens <= config.MAX_LEN).mean())
 
+    # 6. IMDb puan dağılımı (yalnızca IMDb verisinde puan bilgisi varsa)
+    if "puan" in df.columns and df["puan"].notna().any():
+        fig, ax = plt.subplots(figsize=(6, 4))
+        pc = df.groupby(["puan", "label"]).size().unstack(fill_value=0)
+        for lab in pc.columns:
+            ax.bar(pc.index, pc[lab], color=COLORS[lab], label=config.LABEL_NAMES[lab])
+        ax.set_xticks(range(1, 11))
+        ax.set_xlabel("Kullanıcının verdiği IMDb puanı (1-10)")
+        ax.set_ylabel("Yorum sayısı")
+        ax.set_title("Şekil: Puan dağılımı (5-6 puanlı kararsız yorumlar veri kümesinde yok)")
+        ax.legend()
+        _save(fig, "eda_6_puan_dagilimi.png")
+        ozet["puan_dagilimi"] = {int(k): int(v) for k, v in df["puan"].value_counts().sort_index().items()}
+
     with open(config.METRIC_DIR / "eda_ozet.json", "w", encoding="utf-8") as f:
         json.dump(ozet, f, ensure_ascii=False, indent=2)
     print(json.dumps(ozet, ensure_ascii=False, indent=2))

@@ -43,7 +43,7 @@ Anahtar kelimeler önerisi: duygu analizi, BERT, ModernBERT, film yorumları, me
 
 ## 3. Veri ve Yöntem
 ### 3.1. Veri kaynağı ve kullanım izni
-Veri kümesinin adı, kaynağı, lisansı, satır ve sütun sayısı (`results/metrics/veri_raporu.json`).
+Stanford Large Movie Review Dataset (Maas vd., 2011), https://ai.stanford.edu/~amaas/data/sentiment/. IMDb eğitim bölümündeki 25.000 yorum (12.500 olumlu, 12.500 olumsuz); sütunlar: metin, etiket, IMDb puanı (1-4 olumsuz, 7-10 olumlu). Araştırma amaçlı serbest kullanım, Maas vd. (2011) atfı koşuluyla. Ayrıntılı sayılar: `results/metrics/veri_raporu.json`.
 ### 3.2. Ön işleme
 HTML etiketi ve URL temizliği; eksik değer; 3 kelimeden kısa yorumlar; yinelenen yorumların
 atılması (veri sızıntısını önlemek için). BERT için noktalama ve büyük harfin neden korunduğu.
