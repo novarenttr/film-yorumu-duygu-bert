@@ -89,10 +89,13 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 ## Kurulum ve çalıştırma
 
 ### A. Deneyler (Google Colab, önerilen)
-1. `notebooks/colab_egitim.ipynb` dosyasını Colab'da açın, çalışma zamanını **T4 GPU** yapın.
-2. İlk hücre bu depoyu otomatik indirir.
-3. Hücreleri sırayla çalıştırın; IMDb verisi otomatik indirilir.
-4. En sonda inen `ciktilar.zip` dosyasını bu proje klasörüne açın.
+Defter, her oturumda **bir BERT modeli** eğitilecek şekilde hazırlanmıştır. Bütün sonuçlar Google
+Drive'daki `MyDrive/film-duygu-bert` klasörüne kaydedilir, böylece sonraki gün kalınan yerden devam edilir.
+
+1. [Defteri Colab'da açın](https://colab.research.google.com/github/novarenttr/film-yorumu-duygu-bert/blob/main/notebooks/colab_egitim.ipynb).
+2. `Çalışma zamanı > Çalışma zamanı türünü değiştir > T4 GPU` seçin.
+3. 2. adımdaki `MODEL` değerini yazın: 1. gün `modernbert`, 2. gün `ettin`, 3. gün `deberta`.
+4. `Çalışma zamanı > Tümünü çalıştır` deyin, Drive iznini verin. Biten adımlar otomatik atlanır.
 
 ### B. Kendi bilgisayarınızda
 ```bash
@@ -117,7 +120,7 @@ karşılaştırması ve karar önerileri görülebilir.
 Kalıcı bir sunucu gerekmez. Site Google Colab'da çalışır ve Cloudflare'in ücretsiz, hesapsız
 geçici tüneliyle herkesin açabileceği bir adres alır (`https://...trycloudflare.com`).
 
-1. Eğitimden sonra `colab_egitim.ipynb` defterinin 7. adımı çıktıları Google Drive'a kaydeder.
+1. Eğitim defteri bütün çıktıları zaten Google Drive'a kaydeder.
 2. Sunum günü `notebooks/colab_site.ipynb` defterini Colab'da açın ve hücreleri sırayla çalıştırın.
 3. Son hücre `SİTE ADRESİ: https://....trycloudflare.com` yazar; bu adresi tarayıcıda açın ya da hocayla paylaşın.
 4. Colab sekmesi açık kaldığı sürece site çalışır. Sekmeyi kapatınca site de kapanır; hiçbir yerde kalıcı bir şey bırakmaz.

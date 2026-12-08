@@ -18,7 +18,9 @@ import argparse
 import gc
 import json
 import shutil
+import tempfile
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -102,7 +104,8 @@ def run(lang, only=None, fast=False):
 
         search, best = [], None
         for lr in grid:
-            out_dir = config.MODEL_DIR / f"_tmp_{key}_{lr}"
+            # Ara kayıtlar yerel diske yazılır (Drive'ı doldurmamak için)
+            out_dir = Path(tempfile.gettempdir()) / f"_tmp_{key}_{lr}"
             trainer, val_f1, train_time = train_one(key, spec, lr, train_ds, val_ds, tok, out_dir)
             print(f"  lr={lr:g}  doğrulama macro F1={val_f1:.4f}")
             search.append({"lr": lr, "val_macro_f1": float(val_f1), "egitim_suresi_sn": round(train_time, 1)})
@@ -121,7 +124,7 @@ def run(lang, only=None, fast=False):
         final_dir = config.MODEL_DIR / key
         trainer.save_model(str(final_dir))
         tok.save_pretrained(str(final_dir))
-        for p in config.MODEL_DIR.glob(f"_tmp_{key}_*"):
+        for p in Path(tempfile.gettempdir()).glob(f"_tmp_{key}_*"):
             shutil.rmtree(p, ignore_errors=True)
 
         n_params = sum(p.numel() for p in trainer.model.parameters())
