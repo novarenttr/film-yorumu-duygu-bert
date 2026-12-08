@@ -79,6 +79,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 │   ├── compare.py             Karşılaştırma, istatistiksel testler, hata analizi
 │   └── predict.py             Arayüz için tahmin
 ├── notebooks/colab_egitim.ipynb   Bütün deneyleri Colab GPU'da çalıştırır
+├── notebooks/colab_site.ipynb     Eğitim yapmadan geçici siteyi açar
 ├── docs/rapor_iskeleti.md     Proje raporu iskeleti
 ├── data/raw/                  Ham veri buraya konur (depoya yüklenmez)
 ├── models/                    Eğitilmiş modeller (depoya yüklenmez)
@@ -111,6 +112,15 @@ streamlit run app/app.py
 ```
 Tarayıcıda açılan sayfada tek bir yorum yazılabilir, CSV/Excel dosyası yüklenebilir, modellerin
 karşılaştırması ve karar önerileri görülebilir.
+
+### D. Geçici site (sunum ve ödev teslimi için)
+Kalıcı bir sunucu gerekmez. Site Google Colab'da çalışır ve Cloudflare'in ücretsiz, hesapsız
+geçici tüneliyle herkesin açabileceği bir adres alır (`https://...trycloudflare.com`).
+
+1. Eğitimden sonra `colab_egitim.ipynb` defterinin 7. adımı çıktıları Google Drive'a kaydeder.
+2. Sunum günü `notebooks/colab_site.ipynb` defterini Colab'da açın ve hücreleri sırayla çalıştırın.
+3. Son hücre `SİTE ADRESİ: https://....trycloudflare.com` yazar; bu adresi tarayıcıda açın ya da hocayla paylaşın.
+4. Colab sekmesi açık kaldığı sürece site çalışır. Sekmeyi kapatınca site de kapanır; hiçbir yerde kalıcı bir şey bırakmaz.
 
 ## Tekrarlanabilirlik
 * Bütün rastgelelik `RANDOM_STATE = 42` ile sabitlenmiştir (bölme, CV, model tohumları).
