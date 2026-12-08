@@ -88,11 +88,14 @@ BERT_MODELS = {
 }
 
 # --- BERT ince ayar (fine-tuning) ortak ayarları ---------------------------
-# Bütün modellere aynı bütçe verilir; öğrenme oranı küçük bir ızgarada
-# doğrulama kümesine göre seçilir (hiperparametre ayarı).
+# Bütün modellere aynı bütçe verilir. Ücretsiz Colab GPU süresi sınırlı olduğu
+# için varsayılan olarak tek öğrenme oranı (2e-5, BERT ince ayarında yaygın değer;
+# Devlin vd., 2019) kullanılır. --lr-arama ile LR_GRID_GENIS ızgarası denenir ve
+# en iyi değer doğrulama kümesine göre seçilir.
 MAX_LEN = 512
 BATCH_SIZE = 16
 EPOCHS = 2
-LR_GRID = [2e-5, 5e-5]
+LR_GRID = [2e-5]
+LR_GRID_GENIS = [2e-5, 5e-5]
 WEIGHT_DECAY = 0.01
 WARMUP_RATIO = 0.06

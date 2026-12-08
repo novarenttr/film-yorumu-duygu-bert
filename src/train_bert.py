@@ -5,19 +5,21 @@ GPU gerekir (Google Colab ücretsiz T4 yeterlidir; bkz. notebooks/colab_egitim.i
 Kullanım:
     python -m src.train_bert --dil en                    # 3 modelin hepsi
     python -m src.train_bert --dil en --model modernbert # tek model
-    python -m src.train_bert --dil en --hizli            # tek öğrenme oranı, deneme
+    python -m src.train_bert --dil en --lr-arama         # öğrenme oranı araması (uzun)
 
 Adil karşılaştırma için her model:
     - aynı eğitim / doğrulama / test bölmesini,
     - aynı MAX_LEN, batch boyutu, epoch sayısı ve tohum değerini,
-    - aynı öğrenme oranı ızgarasını (config.LR_GRID) kullanır.
-Öğrenme oranı DOĞRULAMA kümesindeki macro F1'e göre seçilir; test kümesi
+    - aynı öğrenme oranını (config.LR_GRID) kullanır.
+En iyi epoch DOĞRULAMA kümesindeki macro F1'e göre seçilir; test kümesi
 yalnızca en sonda, seçilen model için bir kez kullanılır.
+CKPT_DIR ortam değişkeni verilirse bağlantı koptuğunda eğitim kaldığı yerden sürer.
 """
 import argparse
 import gc
 import inspect
 import math
+import os
 import json
 import shutil
 import tempfile
@@ -55,9 +57,25 @@ def softmax_pos(logits):
     return (e / e.sum(-1, keepdims=True))[:, 1]
 
 
+def ckpt_root() -> Path:
+    """Ara kayıtların (checkpoint) klasörü.
+
+    CKPT_DIR ortam değişkeni verilirse (ör. Google Drive'da bir klasör) her epoch
+    sonundaki kayıt oraya yazılır; Colab bağlantısı koparsa eğitim aynı komutla
+    kaldığı yerden devam eder. Verilmezse yerel geçici klasör kullanılır.
+    """
+    root = Path(os.environ.get("CKPT_DIR", tempfile.gettempdir()))
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def make_training_args(**kw):
     """transformers sürümleri arasında değişen parametre adlarını uyumlu hâle getirir."""
     params = set(inspect.signature(TrainingArguments.__init__).parameters)
+    # Uzunluğa göre gruplama: eski sürümde group_by_length, yenide train_sampling_strategy
+    if kw.get("group_by_length") and "group_by_length" not in params and "train_sampling_strategy" in params:
+        kw.pop("group_by_length")
+        kw["train_sampling_strategy"] = "group_by_length"
     if "eval_strategy" not in params and "evaluation_strategy" in params:
         kw["evaluation_strategy"] = kw.pop("eval_strategy")
     dropped = [k for k in kw if k not in params]
@@ -95,6 +113,7 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
         data_seed=config.RANDOM_STATE,
         report_to="none",
         logging_steps=100,
+        group_by_length=True,  # benzer uzunluktaki yorumlar aynı grupta: daha az dolgu, daha hızlı
     )
     trainer_kw = dict(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds,
                       data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics)
@@ -102,15 +121,18 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     tok_arg = "processing_class" if "processing_class" in inspect.signature(Trainer.__init__).parameters else "tokenizer"
     trainer = Trainer(**trainer_kw, **{tok_arg: tok})
     t0 = time.time()
-    trainer.train()
+    resume = any(out_dir.glob("checkpoint-*"))
+    if resume:
+        print(f"  Önceki ara kayıt bulundu, kaldığı yerden devam ediliyor: {out_dir}")
+    trainer.train(resume_from_checkpoint=True if resume else None)
     train_time = time.time() - t0
     val_f1 = trainer.evaluate()["eval_macro_f1"]
     return trainer, val_f1, train_time
 
 
-def run(lang, only=None, fast=False):
+def run(lang, only=None, wide=False):
     train, val, test = load_split("train"), load_split("val"), load_split("test")
-    grid = config.LR_GRID[:1] if fast else config.LR_GRID
+    grid = config.LR_GRID_GENIS if wide else config.LR_GRID
     specs = config.BERT_MODELS[lang]
 
     for key, spec in specs.items():
@@ -122,8 +144,7 @@ def run(lang, only=None, fast=False):
 
         search, best = [], None
         for lr in grid:
-            # Ara kayıtlar yerel diske yazılır (Drive'ı doldurmamak için)
-            out_dir = Path(tempfile.gettempdir()) / f"_tmp_{key}_{lr}"
+            out_dir = ckpt_root() / f"_tmp_{key}_{lr}"
             trainer, val_f1, train_time = train_one(key, spec, lr, train_ds, val_ds, tok, out_dir)
             print(f"  lr={lr:g}  doğrulama macro F1={val_f1:.4f}")
             search.append({"lr": lr, "val_macro_f1": float(val_f1), "egitim_suresi_sn": round(train_time, 1)})
@@ -145,7 +166,7 @@ def run(lang, only=None, fast=False):
         # tahmin sonuçları pratikte değişmez. Arayüz yüklerken float32'ye çevirir.
         trainer.model.half().save_pretrained(str(final_dir))
         tok.save_pretrained(str(final_dir))
-        for p in Path(tempfile.gettempdir()).glob(f"_tmp_{key}_*"):
+        for p in ckpt_root().glob(f"_tmp_{key}_*"):
             shutil.rmtree(p, ignore_errors=True)
 
         save_results(key, spec["ad"], "BERT tabanlı", test, prob, extra={
@@ -168,6 +189,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dil", choices=["en", "tr"], required=True, help="Yorumların dili")
     ap.add_argument("--model", nargs="*", help="Yalnızca bu modeller (anahtar adları)")
-    ap.add_argument("--hizli", action="store_true", help="Yalnızca ilk öğrenme oranını dene")
+    ap.add_argument("--lr-arama", action="store_true",
+                    help="Birden çok öğrenme oranı dene (config.LR_GRID_GENIS); daha uzun sürer")
+    ap.add_argument("--hizli", action="store_true", help="Eski seçenek; artık varsayılan davranış")
     a = ap.parse_args()
-    run(a.dil, a.model, a.hizli)
+    run(a.dil, a.model, a.lr_arama)
