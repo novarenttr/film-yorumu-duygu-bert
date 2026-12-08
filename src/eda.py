@@ -74,7 +74,9 @@ def run():
     ozet["aykiri_uzun_yorum_orani"] = float((df["kelime_sayisi"] > q3 + 1.5 * (q3 - q1)).mean())
 
     # 4. Ayırt edici kelimeler (log-oran)
-    cv = CountVectorizer(min_df=20, stop_words="english" if _looks_english(df) else None,
+    # min_df yüksek tutulur: yalnızca nadir geçen film/oyuncu adları yerine
+    # genel duygu kelimeleri öne çıksın (yorumların en az %1'inde geçen kelimeler).
+    cv = CountVectorizer(min_df=max(20, int(0.01 * len(df))), stop_words="english" if _looks_english(df) else None,
                          token_pattern=r"(?u)\b[^\W\d_]{3,}\b")
     X = cv.fit_transform(df["text"].str.lower())
     vocab = np.array(cv.get_feature_names_out())
@@ -118,7 +120,7 @@ def run():
         ax.set_xticks(range(1, 11))
         ax.set_xlabel("Kullanıcının verdiği IMDb puanı (1-10)")
         ax.set_ylabel("Yorum sayısı")
-        ax.set_title("Şekil: Puan dağılımı (5-6 puanlı kararsız yorumlar veri kümesinde yok)")
+        ax.set_title("Şekil: IMDb puan dağılımı (5-6 puan yok)")
         ax.legend()
         _save(fig, "eda_6_puan_dagilimi.png")
         ozet["puan_dagilimi"] = {int(k): int(v) for k, v in df["puan"].value_counts().sort_index().items()}
