@@ -93,11 +93,13 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     # Isınma adımı sayısı doğrudan hesaplanır (yeni transformers sürümlerinde
     # warmup_ratio parametresi kaldırıldı).
     total_steps = math.ceil(len(train_ds) / config.BATCH_SIZE) * config.EPOCHS
+    n_gpu = max(1, torch.cuda.device_count())
     args = make_training_args(
         output_dir=str(out_dir),
         learning_rate=lr,
-        per_device_train_batch_size=config.BATCH_SIZE,
-        per_device_eval_batch_size=config.BATCH_SIZE * 2,
+        # Birden çok GPU varsa (ör. Kaggle T4 x2) etkin batch boyutu aynı kalsın diye bölünür
+        per_device_train_batch_size=max(1, config.BATCH_SIZE // n_gpu),
+        per_device_eval_batch_size=max(1, config.BATCH_SIZE * 2 // n_gpu),
         num_train_epochs=config.EPOCHS,
         weight_decay=config.WEIGHT_DECAY,
         warmup_steps=int(config.WARMUP_RATIO * total_steps),
@@ -176,7 +178,8 @@ def run(lang, only=None, wide=False):
             "egitim_suresi_sn": round(train_time, 1),
             "cikarim_suresi_1000_yorum_sn": round(1000 * infer_time / len(test), 3),
             "parametre_sayisi": int(n_params),
-            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+            "gpu": (f"{torch.cuda.device_count()} x {torch.cuda.get_device_name(0)}"
+                    if torch.cuda.is_available() else "CPU"),
         })
         with open(final_dir / "proje_bilgisi.json", "w", encoding="utf-8") as f:
             json.dump({"anahtar": key, **spec}, f, ensure_ascii=False, indent=2)

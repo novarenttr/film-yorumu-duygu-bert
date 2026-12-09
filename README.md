@@ -80,6 +80,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 │   └── predict.py             Arayüz için tahmin
 ├── notebooks/colab_egitim.ipynb   Bütün deneyleri Colab GPU'da çalıştırır
 ├── notebooks/colab_site.ipynb     Eğitim yapmadan geçici siteyi açar
+├── notebooks/kaggle_egitim.ipynb  Kaggle'da arka planda eğitim
 ├── docs/rapor_iskeleti.md     Proje raporu iskeleti
 ├── data/raw/                  Ham veri buraya konur (depoya yüklenmez)
 ├── models/                    Eğitilmiş modeller (depoya yüklenmez)
@@ -96,6 +97,12 @@ Drive'daki `MyDrive/film-duygu-bert` klasörüne kaydedilir, böylece sonraki g�
 2. `Çalışma zamanı > Çalışma zamanı türünü değiştir > T4 GPU` seçin.
 3. 2. adımdaki `MODEL` değerini yazın: 1. gün `modernbert`, 2. gün `ettin`, 3. gün `deberta`.
 4. `Çalışma zamanı > Tümünü çalıştır` deyin, Drive iznini verin. Biten adımlar otomatik atlanır.
+
+### A2. Kaggle (Colab GPU süresi bittiğinde)
+Kaggle haftada yaklaşık 30 saat ücretsiz GPU verir ve defteri arka planda çalıştırır.
+`notebooks/kaggle_egitim.ipynb` dosyasını Kaggle'a yükleyin, sağ panelde Accelerator = GPU T4 x2
+ve Internet = On seçin, `Save Version > Save & Run All` deyin. Bittiğinde `ciktilar.zip`
+Output bölümünden indirilir.
 
 ### B. Kendi bilgisayarınızda
 ```bash
