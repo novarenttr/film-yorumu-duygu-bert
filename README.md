@@ -60,6 +60,7 @@ Klasik temel modeller: TF-IDF + Lojistik Regresyon, TF-IDF + Naive Bayes, TF-IDF
 | Eğitim/doğrulama/test ayrımı ve çapraz doğrulama | Tabakalı %70/%15/%15 bölme; klasik modellerde 5 katlı CV |
 | Hiperparametre ayarı | Klasik modellerde GridSearchCV, BERT'lerde öğrenme oranı araması |
 | Klasik yöntem ile transformer karşılaştırması | `src/compare.py` |
+| Elle etiketlenmiş 200 yorumluk altın standart (gold) küme | `src/gold.py` (IMDb test bölümünden, eğitimde hiç kullanılmamış yorumlar) |
 | Hatalı sınıflandırılan örneklerin incelenmesi | `results/hata_analizi/` |
 | Karar/eylem önerileri ve sınırlılıklar | Arayüzde "Karar önerileri" sekmesi |
 | Kullanıcı girdi verebilen, dosya yükleyebilen arayüz | `app/app.py` (Streamlit) |
