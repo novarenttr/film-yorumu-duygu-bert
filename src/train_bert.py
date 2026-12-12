@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from torch.utils.data import SequentialSampler
 from datasets import Dataset
 from sklearn.metrics import f1_score
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
@@ -157,10 +158,18 @@ def run(lang, only=None, wide=False):
             torch.cuda.empty_cache()
 
         trainer, val_f1, lr, train_time = best
+        # ÖNEMLİ: Yeni transformers sürümlerinde "group_by_length" ayarı tahmin sırasında da
+        # yorumları uzunluğa göre karıştırır. Tahminlerin test tablosuyla aynı sırada
+        # kalması için test kümesi sırayla (karıştırılmadan) okunur.
+        trainer._get_eval_sampler = lambda ds: SequentialSampler(ds)
         t0 = time.time()
         logits = trainer.predict(test_ds).predictions
         infer_time = time.time() - t0
         prob = softmax_pos(logits)
+        test_acc = float(((prob >= 0.5).astype(int) == test["label"].values).mean())
+        print(f"  Test doğruluğu: {test_acc:.4f} (doğrulama macro F1: {val_f1:.4f})")
+        if test_acc < val_f1 - 0.15:
+            print("  UYARI: Test sonucu doğrulamadan çok düşük; tahmin sırası bozuk olabilir!")
 
         final_dir = config.MODEL_DIR / key
         n_params = sum(p.numel() for p in trainer.model.parameters())
