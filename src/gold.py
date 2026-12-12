@@ -42,7 +42,7 @@ from src.metrics import evaluate
 GOLD_DIR = config.DATA_DIR / "gold"
 GOLD_RES = config.RESULTS_DIR / "gold"
 N_GOLD = 200
-MAX_WORDS = 150  # etiketlemeyi kolaylaştırmak için yalnızca kısa yorumlar seçilir
+MIN_WORDS = 10  # anlamsız kadar kısa yorumları dışarıda bırak
 
 
 def select(tar_path: Path):
@@ -62,10 +62,11 @@ def select(tar_path: Path):
     print(f"Eğitim verisiyle çakışan {before - len(test)} yorum elendi.")
 
     n_words = test["text"].str.split().str.len()
-    pool = test[(n_words >= 20) & (n_words <= MAX_WORDS)]
-    # Sınıf başına 100 yorum (IMDb etiketine göre dengeli), sabit tohumla
-    parts = [pool[pool["label"] == lab].sample(N_GOLD // 2, random_state=config.RANDOM_STATE)
-             for lab in (0, 1)]
+    pool = test[n_words >= MIN_WORDS].assign(n_words=n_words)
+    # Etiketlemeyi kolaylaştırmak için her sınıftan EN KISA 100 yorum (IMDb etiketine göre dengeli).
+    # Eşit uzunlukta olanlar sabit tohumla karıştırılıp sıralanır, böylece seçim her seferinde aynıdır.
+    pool = pool.sample(frac=1, random_state=config.RANDOM_STATE).sort_values("n_words", kind="stable")
+    parts = [pool[pool["label"] == lab].head(N_GOLD // 2) for lab in (0, 1)]
     sample = (pd.concat(parts).sample(frac=1, random_state=config.RANDOM_STATE)
                 .reset_index(drop=True))
     sample.insert(0, "no", np.arange(1, len(sample) + 1))
