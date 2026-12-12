@@ -76,6 +76,8 @@ def run():
             "Eğitim süresi (sn)": m.get("egitim_suresi_sn"),
             "1000 yorum çıkarım (sn)": m.get("cikarim_suresi_1000_yorum_sn"),
             "Parametre / özellik sayısı": m.get("parametre_sayisi"),
+            # Süreler donanıma bağlıdır; karşılaştırmada hangi donanımda ölçüldüğü de gösterilir
+            "Donanım": m.get("gpu", "CPU"),
             "anahtar": k,
         })
     table = pd.DataFrame(rows)
