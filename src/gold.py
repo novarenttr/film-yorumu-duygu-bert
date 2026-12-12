@@ -13,6 +13,8 @@ Neden IMDb TEST bölümünden seçiliyor?
 Kullanım:
     # 1) 200 yorumu seç ve etiketleme tablosunu oluştur
     python -m src.gold sec --girdi data/raw/aclImdb_v1.tar.gz
+    #    (Türkçe çeviri eklemek için data/gold/gold_200_ceviri.csv hazırlanıp aynı komut
+    #     yeniden çalıştırılır; seçim sabit tohumla yapıldığı için aynı 200 yorum gelir)
     #    -> data/gold/gold_200_etiketle.xlsx   (öğrenci "etiket" sütununu doldurur)
     #    -> data/gold/gold_200_imdb_etiketleri.csv (IMDb'nin etiketleri, etiketleme
     #       bitene kadar AÇILMAMALI; aksi hâlde gold etiketler etkilenir)
@@ -40,7 +42,7 @@ from src.metrics import evaluate
 GOLD_DIR = config.DATA_DIR / "gold"
 GOLD_RES = config.RESULTS_DIR / "gold"
 N_GOLD = 200
-MAX_WORDS = 300  # etiketlemeyi kolaylaştırmak için çok uzun yorumlar seçilmez
+MAX_WORDS = 150  # etiketlemeyi kolaylaştırmak için yalnızca kısa yorumlar seçilir
 
 
 def select(tar_path: Path):
@@ -69,16 +71,22 @@ def select(tar_path: Path):
     sample.insert(0, "no", np.arange(1, len(sample) + 1))
 
     sheet = sample[["no", "text"]].rename(columns={"text": "yorum"})
+    # Türkçe çeviri yalnızca okumaya yardım içindir; etiket İngilizce asıl metne göre verilir.
+    # Çeviri sonradan data/gold/gold_200_ceviri.csv (no, turkce_ceviri) dosyasından eklenir.
+    ceviri = GOLD_DIR / "gold_200_ceviri.csv"
+    sheet["turkce_ceviri"] = (sheet["no"].map(pd.read_csv(ceviri).set_index("no")["turkce_ceviri"])
+                              if ceviri.exists() else "")
     sheet["etiket"] = ""          # öğrenci dolduracak: olumlu / olumsuz
     sheet["emin_degilim"] = ""    # isteğe bağlı: kararsız kaldıysa "x"
     with pd.ExcelWriter(GOLD_DIR / "gold_200_etiketle.xlsx", engine="openpyxl") as xw:
         sheet.to_excel(xw, index=False, sheet_name="etiketle")
         ws = xw.sheets["etiketle"]
-        ws.column_dimensions["B"].width = 110
-        ws.column_dimensions["C"].width = 12
-        ws.column_dimensions["D"].width = 14
+        ws.column_dimensions["B"].width = 70
+        ws.column_dimensions["C"].width = 70
+        ws.column_dimensions["D"].width = 12
+        ws.column_dimensions["E"].width = 14
         from openpyxl.styles import Alignment
-        for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
+        for row in ws.iter_rows(min_row=2, min_col=2, max_col=3):
             for cell in row:
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
         ws.freeze_panes = "A2"
