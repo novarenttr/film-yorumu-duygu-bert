@@ -65,6 +65,8 @@ BERT_MODELS = {
             # Tam duyarlık daha çok bellek ister: GPU başına batch 4'e bölünür, gradyan
             # biriktirme ile etkin batch boyutu yine 16 kalır (diğer modellerle aynı koşul)
             "grad_accum": 2,
+            # Ön eğitimli dosyada olmayan, sıfırdan başlatılan katmanlar
+            "yeni_katmanlar": ["pooler", "classifier"],
         },
     },
     "tr": {

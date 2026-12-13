@@ -85,11 +85,42 @@ def make_training_args(**kw):
     return TrainingArguments(**{k: v for k, v in kw.items() if k in params})
 
 
+def reinit_new_head(model, spec):
+    """Ön eğitimli dosyada bulunmayan (yeni eklenen) sınıflandırma katmanlarını açıkça başlatır.
+
+    Bazı transformers 5.x sürümlerinde DeBERTa-v3'ün yeni "pooler" ve "classifier" katmanları
+    başlatılmadan (rastgele bellek / NaN) kalabiliyor; bu da eğitimin ilk adımdan NaN vermesine
+    yol açıyor. Bu katmanlar standart biçimde (normal dağılım, sapma 0,02) yeniden başlatılır.
+    """
+    std = getattr(model.config, "initializer_range", 0.02)
+    names = spec.get("yeni_katmanlar", [])
+    for name in names:
+        mod = model.get_submodule(name)
+        for sub in mod.modules():
+            if isinstance(sub, torch.nn.Linear):
+                torch.nn.init.normal_(sub.weight, mean=0.0, std=std)
+                if sub.bias is not None:
+                    torch.nn.init.zeros_(sub.bias)
+    bad = [n for n, p in model.named_parameters() if not torch.isfinite(p).all()]
+    if bad:
+        raise SystemExit(f"HATA: Yüklenen modelde geçersiz (NaN/sonsuz) ağırlıklar var: {bad[:5]}")
+    print(f"  Ağırlık kontrolü tamam (yeniden başlatılan: {names or 'yok'})")
+
+
 def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     set_seed(config.RANDOM_STATE)
     model = AutoModelForSequenceClassification.from_pretrained(
         spec["hf_id"], num_labels=2,
-        id2label=config.LABEL_NAMES, label2id={v: k for k, v in config.LABEL_NAMES.items()})
+        id2label=config.LABEL_NAMES, label2id={v: k for k, v in config.LABEL_NAMES.items()},
+        dtype=torch.float32)
+    reinit_new_head(model, spec)
+    # Eğitimden önce küçük bir deneme: kayıp sayı mı? (NaN ise eğitimi boşuna başlatma)
+    probe = DataCollatorWithPadding(tok)([train_ds[i] for i in range(4)])
+    with torch.no_grad():
+        probe_loss = model(**probe).loss.item()
+    print(f"  Başlangıç denemesi: kayıp={probe_loss:.4f}")
+    if not math.isfinite(probe_loss):
+        raise SystemExit("HATA: Model eğitim başlamadan NaN kayıp veriyor (yükleme/sözlük sorunu).")
     # Bazı modeller (DeBERTa-v3) yarım duyarlıkta kararsız: config'te "fp16": False ise tam duyarlık
     half_ok = spec.get("fp16", True)
     bf16 = half_ok and torch.cuda.is_available() and torch.cuda.is_bf16_supported()
