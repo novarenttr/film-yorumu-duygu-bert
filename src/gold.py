@@ -132,6 +132,9 @@ def evaluate_all():
         t0 = time.time()
         prob = predict_proba(key, df["yorum"].tolist())
         secs = time.time() - t0
+        if not np.isfinite(prob).all():
+            print(f"UYARI: {name} geçersiz (NaN) tahmin üretti, gold değerlendirmesinden çıkarıldı.")
+            continue
         pred = (prob >= 0.5).astype(int)
         m = evaluate(df["gold"], pred, prob)
         info = metric_files.get(key, {})

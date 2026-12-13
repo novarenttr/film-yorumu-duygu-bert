@@ -132,6 +132,11 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     trainer.train(resume_from_checkpoint=True if resume else None)
     train_time = time.time() - t0
     val_f1 = trainer.evaluate()["eval_macro_f1"]
+    # Eğitim günlüğü (kayıp ve doğrulama değerleri) sorun incelemek için saklanır
+    log_dir = config.RESULTS_DIR / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    (log_dir / f"{key}_egitim_gunlugu.json").write_text(
+        json.dumps(trainer.state.log_history, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     return trainer, val_f1, train_time
 
 
