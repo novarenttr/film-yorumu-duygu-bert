@@ -1,0 +1,14 @@
+{
+  "anahtar": "deberta",
+  "hf_id": "microsoft/deberta-v3-base",
+  "ad": "DeBERTa-v3-base",
+  "yil": 2023,
+  "kaynak": "He, Gao ve Chen (2023)",
+  "aciklama": "Ayrık (disentangled) dikkat ve ELECTRA tarzı ön eğitim; sınıflandırma görevlerinde uzun süredir güçlü bir referans.",
+  "fp16": false,
+  "grad_accum": 2,
+  "yeni_katmanlar": [
+    "pooler",
+    "classifier"
+  ]
+}
