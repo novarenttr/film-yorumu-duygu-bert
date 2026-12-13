@@ -23,7 +23,9 @@ def available_models() -> dict:
     for f in config.MODEL_DIR.glob("*.joblib"):
         out[f.stem] = names.get(f.stem, f.stem)
     for d in config.MODEL_DIR.iterdir():
-        if d.is_dir() and (d / "config.json").exists():
+        # Ağırlık dosyası olmayan (yalnızca ayar dosyaları bulunan) klasörler listelenmez
+        if d.is_dir() and (d / "config.json").exists() and (
+                (d / "model.safetensors").exists() or (d / "pytorch_model.bin").exists()):
             out[d.name] = names.get(d.name, d.name)
     return out
 

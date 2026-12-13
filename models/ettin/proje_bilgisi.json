@@ -1,0 +1,8 @@
+{
+  "anahtar": "ettin",
+  "hf_id": "jhu-clsp/ettin-encoder-150m",
+  "ad": "Ettin-Encoder-150M",
+  "yil": 2025,
+  "kaynak": "Weller vd. (2025)",
+  "aciklama": "2025'te açık veriyle eğitilen, ModernBERT tarifini geliştiren kodlayıcı ailesi; 150M parametreli sürüm."
+}

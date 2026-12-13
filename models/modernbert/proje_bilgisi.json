@@ -1,0 +1,8 @@
+{
+  "anahtar": "modernbert",
+  "hf_id": "answerdotai/ModernBERT-base",
+  "ad": "ModernBERT-base",
+  "yil": 2024,
+  "kaynak": "Warner vd. (2024)",
+  "aciklama": "BERT mimarisinin 2024 yenilemesi: RoPE konum kodlama, GeGLU, yerel-küresel dikkat, 2 trilyon token, 8192 bağlam."
+}
