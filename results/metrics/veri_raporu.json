@@ -1,0 +1,23 @@
+{
+  "ham_satir": 25000,
+  "ham_sutunlar": [
+    "text",
+    "label",
+    "kaynak_bolum",
+    "puan"
+  ],
+  "eksik_metin": 0,
+  "eksik_etiket": 0,
+  "cok_kisa_metin": 0,
+  "yinelenen": 98,
+  "temiz_satir": 24902,
+  "sinif_dagilimi": {
+    "Olumsuz": 12431,
+    "Olumlu": 12471
+  },
+  "bolmeler": {
+    "egitim": 17430,
+    "dogrulama": 3736,
+    "test": 3736
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "yorum_sayisi": 200,
+  "gold_olumlu": 104,
+  "gold_olumsuz": 96,
+  "imdb_ile_ayni_oran": 0.92,
+  "cohen_kappa": 0.84,
+  "emin_olunmayan": 0
+}

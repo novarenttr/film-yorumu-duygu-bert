@@ -1,0 +1,48 @@
+{
+  "accuracy": 0.9472698072805139,
+  "macro_f1": 0.9472697128338962,
+  "roc_auc": 0.986436694976092,
+  "confusion_matrix": [
+    [
+      1767,
+      98
+    ],
+    [
+      99,
+      1772
+    ]
+  ],
+  "sinif_bazinda": {
+    "Olumsuz": {
+      "precision": 0.9469453376205788,
+      "recall": 0.9474530831099196,
+      "f1": 0.9471991423210936,
+      "destek": 1865
+    },
+    "Olumlu": {
+      "precision": 0.9475935828877006,
+      "recall": 0.9470871191876002,
+      "f1": 0.9473402833466987,
+      "destek": 1871
+    }
+  },
+  "anahtar": "ettin",
+  "model": "Ettin-Encoder-150M",
+  "aile": "BERT tabanlı",
+  "hf_id": "jhu-clsp/ettin-encoder-150m",
+  "yil": 2025,
+  "kaynak": "Weller vd. (2025)",
+  "secilen_lr": 2e-05,
+  "dogrulama_macro_f1": 0.950213904478926,
+  "lr_aramasi": [
+    {
+      "lr": 2e-05,
+      "val_macro_f1": 0.950213904478926,
+      "egitim_suresi_sn": 1870.0
+    }
+  ],
+  "egitim_suresi_sn": 1870.0,
+  "cikarim_suresi_1000_yorum_sn": 26.913,
+  "parametre_sayisi": 149606402,
+  "gpu": "2 x Tesla T4"
+}

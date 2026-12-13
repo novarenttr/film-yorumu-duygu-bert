@@ -1,0 +1,39 @@
+{
+  "accuracy": 0.8945396145610278,
+  "macro_f1": 0.8945393425545543,
+  "roc_auc": 0.9571105758415092,
+  "confusion_matrix": [
+    [
+      1674,
+      191
+    ],
+    [
+      203,
+      1668
+    ]
+  ],
+  "sinif_bazinda": {
+    "Olumsuz": {
+      "precision": 0.891848694725626,
+      "recall": 0.8975871313672922,
+      "f1": 0.89470871191876,
+      "destek": 1865
+    },
+    "Olumlu": {
+      "precision": 0.8972565895642819,
+      "recall": 0.8915018706574025,
+      "f1": 0.8943699731903485,
+      "destek": 1871
+    }
+  },
+  "anahtar": "tfidf_nb",
+  "model": "TF-IDF + Naive Bayes",
+  "aile": "Klasik",
+  "en_iyi_parametreler": {
+    "clf__alpha": 0.1
+  },
+  "cv_macro_f1": 0.8896327992210399,
+  "egitim_suresi_sn": 97.2,
+  "cikarim_suresi_1000_yorum_sn": 0.363,
+  "parametre_sayisi": 200000
+}

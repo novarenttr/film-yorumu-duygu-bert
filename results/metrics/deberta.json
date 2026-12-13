@@ -1,0 +1,48 @@
+{
+  "accuracy": 0.9552997858672377,
+  "macro_f1": 0.9552920952226377,
+  "roc_auc": 0.9882407222987234,
+  "confusion_matrix": [
+    [
+      1760,
+      105
+    ],
+    [
+      62,
+      1809
+    ]
+  ],
+  "sinif_bazinda": {
+    "Olumsuz": {
+      "precision": 0.9659714599341384,
+      "recall": 0.9436997319034852,
+      "f1": 0.9547057228098725,
+      "destek": 1865
+    },
+    "Olumlu": {
+      "precision": 0.945141065830721,
+      "recall": 0.9668626402993051,
+      "f1": 0.9558784676354029,
+      "destek": 1871
+    }
+  },
+  "anahtar": "deberta",
+  "model": "DeBERTa-v3-base",
+  "aile": "BERT tabanlı",
+  "hf_id": "microsoft/deberta-v3-base",
+  "yil": 2023,
+  "kaynak": "He, Gao ve Chen (2023)",
+  "secilen_lr": 2e-05,
+  "dogrulama_macro_f1": 0.9563687960457878,
+  "lr_aramasi": [
+    {
+      "lr": 2e-05,
+      "val_macro_f1": 0.9563687960457878,
+      "egitim_suresi_sn": 2019.5
+    }
+  ],
+  "egitim_suresi_sn": 2019.5,
+  "cikarim_suresi_1000_yorum_sn": 27.292,
+  "parametre_sayisi": 184423682,
+  "gpu": "2 x Tesla T4"
+}

@@ -1,0 +1,16 @@
+Model A,Model B,Yalnız A doğru,Yalnız B doğru,Ki-kare,p değeri,Anlamlı (p<0.05)
+DeBERTa-v3-base,ModernBERT-base,61,52,0.566,0.45170432656693205,Hayır
+DeBERTa-v3-base,Ettin-Encoder-150M,78,48,6.675,0.009779628315844408,Evet
+DeBERTa-v3-base,TF-IDF + Lojistik Regresyon,260,70,108.245,2.3747068090550475e-25,Evet
+DeBERTa-v3-base,TF-IDF + Doğrusal SVM,265,71,110.86,6.349661229590854e-26,Evet
+DeBERTa-v3-base,TF-IDF + Naive Bayes,322,95,122.484,1.808303506375165e-28,Evet
+ModernBERT-base,Ettin-Encoder-150M,73,52,3.2,0.07363827012030258,Hayır
+ModernBERT-base,TF-IDF + Lojistik Regresyon,249,68,102.208,4.9982533632289984e-24,Evet
+ModernBERT-base,TF-IDF + Doğrusal SVM,251,66,106.801,4.921270237995309e-25,Evet
+ModernBERT-base,TF-IDF + Naive Bayes,316,98,113.742,1.484498846637663e-26,Evet
+Ettin-Encoder-150M,TF-IDF + Lojistik Regresyon,245,85,76.609,2.0837820622934313e-18,Evet
+Ettin-Encoder-150M,TF-IDF + Doğrusal SVM,249,85,79.548,4.706738134690423e-19,Evet
+Ettin-Encoder-150M,TF-IDF + Naive Bayes,314,117,89.132,3.692814650707915e-21,Evet
+TF-IDF + Lojistik Regresyon,TF-IDF + Doğrusal SVM,23,19,0.214,0.6434288435636206,Hayır
+TF-IDF + Lojistik Regresyon,TF-IDF + Naive Bayes,184,147,3.915,0.0478454045509522,Evet
+TF-IDF + Doğrusal SVM,TF-IDF + Naive Bayes,185,152,3.039,0.08130722907291556,Hayır

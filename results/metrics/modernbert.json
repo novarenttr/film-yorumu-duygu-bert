@@ -1,0 +1,48 @@
+{
+  "accuracy": 0.9528907922912205,
+  "macro_f1": 0.9528877544674293,
+  "roc_auc": 0.9876121069004402,
+  "confusion_matrix": [
+    [
+      1765,
+      100
+    ],
+    [
+      76,
+      1795
+    ]
+  ],
+  "sinif_bazinda": {
+    "Olumsuz": {
+      "precision": 0.9587180879956545,
+      "recall": 0.9463806970509383,
+      "f1": 0.9525094441446303,
+      "destek": 1865
+    },
+    "Olumlu": {
+      "precision": 0.9472295514511874,
+      "recall": 0.9593800106894709,
+      "f1": 0.9532660647902284,
+      "destek": 1871
+    }
+  },
+  "anahtar": "modernbert",
+  "model": "ModernBERT-base",
+  "aile": "BERT tabanlı",
+  "hf_id": "answerdotai/ModernBERT-base",
+  "yil": 2024,
+  "kaynak": "Warner vd. (2024)",
+  "secilen_lr": 2e-05,
+  "dogrulama_macro_f1": 0.9539571809349117,
+  "lr_aramasi": [
+    {
+      "lr": 2e-05,
+      "val_macro_f1": 0.9539571809349117,
+      "egitim_suresi_sn": 1863.9
+    }
+  ],
+  "egitim_suresi_sn": 1863.9,
+  "cikarim_suresi_1000_yorum_sn": 27.024,
+  "parametre_sayisi": 149606402,
+  "gpu": "2 x Tesla T4"
+}
