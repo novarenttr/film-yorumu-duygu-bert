@@ -85,6 +85,18 @@ def make_training_args(**kw):
     return TrainingArguments(**{k: v for k, v in kw.items() if k in params})
 
 
+def _checkpoint_bozuk(out_dir) -> bool:
+    """Ara kayıttaki eğitim günlüğünde NaN kayıp varsa True (oradan devam etmek anlamsız)."""
+    for st in out_dir.glob("checkpoint-*/trainer_state.json"):
+        hist = json.loads(st.read_text(encoding="utf-8")).get("log_history", [])
+        for r in hist:
+            for k in ("loss", "eval_loss", "grad_norm"):
+                v = r.get(k)
+                if v is not None and not math.isfinite(float(v)):
+                    return True
+    return False
+
+
 def reinit_new_head(model, spec):
     """Ön eğitimli dosyada bulunmayan (yeni eklenen) sınıflandırma katmanlarını açıkça başlatır.
 
@@ -161,6 +173,10 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     trainer = Trainer(**trainer_kw, **{tok_arg: tok})
     t0 = time.time()
     resume = any(out_dir.glob("checkpoint-*"))
+    if resume and _checkpoint_bozuk(out_dir):
+        print(f"  Önceki ara kayıt bozuk (NaN), siliniyor ve baştan başlanıyor: {out_dir}")
+        shutil.rmtree(out_dir, ignore_errors=True)
+        resume = False
     if resume:
         print(f"  Önceki ara kayıt bulundu, kaldığı yerden devam ediliyor: {out_dir}")
     trainer.train(resume_from_checkpoint=True if resume else None)
