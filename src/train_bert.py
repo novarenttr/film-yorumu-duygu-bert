@@ -90,7 +90,9 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     model = AutoModelForSequenceClassification.from_pretrained(
         spec["hf_id"], num_labels=2,
         id2label=config.LABEL_NAMES, label2id={v: k for k, v in config.LABEL_NAMES.items()})
-    bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    # Bazı modeller (DeBERTa-v3) yarım duyarlıkta kararsız: config'te "fp16": False ise tam duyarlık
+    half_ok = spec.get("fp16", True)
+    bf16 = half_ok and torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     # Isınma adımı sayısı doğrudan hesaplanır (yeni transformers sürümlerinde
     # warmup_ratio parametresi kaldırıldı).
     total_steps = math.ceil(len(train_ds) / config.BATCH_SIZE) * config.EPOCHS
@@ -111,7 +113,7 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
         load_best_model_at_end=True,
         metric_for_best_model="macro_f1",
         bf16=bf16,
-        fp16=torch.cuda.is_available() and not bf16,
+        fp16=half_ok and torch.cuda.is_available() and not bf16,
         seed=config.RANDOM_STATE,
         data_seed=config.RANDOM_STATE,
         report_to="none",
@@ -166,6 +168,9 @@ def run(lang, only=None, wide=False):
         logits = trainer.predict(test_ds).predictions
         infer_time = time.time() - t0
         prob = softmax_pos(logits)
+        if not np.isfinite(prob).all():
+            raise SystemExit(f"HATA: {spec['ad']} tahminlerinde NaN var (sayısal taşma). "
+                             "Bu model için config.py'de \"fp16\": False ayarını deneyin.")
         test_acc = float(((prob >= 0.5).astype(int) == test["label"].values).mean())
         print(f"  Test doğruluğu: {test_acc:.4f} (doğrulama macro F1: {val_f1:.4f})")
         if test_acc < val_f1 - 0.15:

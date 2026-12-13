@@ -60,6 +60,8 @@ BERT_MODELS = {
             "kaynak": "He, Gao ve Chen (2023)",
             "aciklama": "Ayrık (disentangled) dikkat ve ELECTRA tarzı ön eğitim; "
                          "sınıflandırma görevlerinde uzun süredir güçlü bir referans.",
+            # DeBERTa-v3 yarım duyarlıkta (fp16) taşma yapıp NaN üretiyor; tam duyarlıkla eğitilir
+            "fp16": False,
         },
     },
     "tr": {
