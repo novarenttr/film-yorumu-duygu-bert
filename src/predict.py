@@ -39,7 +39,11 @@ def _load(key):
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
     d = config.MODEL_DIR / key
     tok = AutoTokenizer.from_pretrained(d)
-    model = AutoModelForSequenceClassification.from_pretrained(d, torch_dtype=torch.float32).eval()
+    try:  # transformers 5.x "dtype", eski sürümler "torch_dtype" bekler
+        model = AutoModelForSequenceClassification.from_pretrained(d, dtype=torch.float32)
+    except TypeError:
+        model = AutoModelForSequenceClassification.from_pretrained(d, torch_dtype=torch.float32)
+    model = model.eval()
     if torch.cuda.is_available():
         model = model.cuda()
     return ("hf", (tok, model))

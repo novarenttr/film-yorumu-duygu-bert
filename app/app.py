@@ -106,7 +106,15 @@ with tab1:
                     st.warning(f"Modeller ayrıştı ({votes}/{len(res)} olumlu dedi). "
                                "Yorum karışık duygu ya da ironi içeriyor olabilir; bir insanın "
                                "okuması önerilir.")
-                st.bar_chart(res.set_index("Model")["Olumlu olasılığı"], horizontal=True)
+                import altair as alt
+                chart = alt.Chart(res).mark_bar().encode(
+                    x=alt.X("Olumlu olasılığı:Q", scale=alt.Scale(domain=[0, 1]),
+                            axis=alt.Axis(format="%", title="Olumlu olasılığı")),
+                    y=alt.Y("Model:N", sort=None, title=None),
+                    color=alt.condition(alt.datum["Olumlu olasılığı"] >= 0.5,
+                                        alt.value("#2e7d32"), alt.value("#c62828")))
+                rule = alt.Chart(pd.DataFrame({"x": [0.5]})).mark_rule(strokeDash=[4, 4]).encode(x="x:Q")
+                st.altair_chart(chart + rule, width="stretch")
                 st.dataframe(res.style.format({"Olumlu olasılığı": "{:.1%}"}), hide_index=True)
                 st.caption("Olumlu olasılığı %50'nin üzerindeyse yorum olumlu sayılır. "
                            "%50'ye yakın değerler modelin kararsız olduğunu gösterir.")
@@ -198,6 +206,27 @@ with tab3:
             st.subheader("Farklar istatistiksel olarak anlamlı mı? (McNemar testi)")
             st.dataframe(mc, hide_index=True)
             st.caption("p değeri 0,05'ten küçükse iki modelin başarı farkı rastlantıyla açıklanamaz.")
+        st.caption("Not: DeBERTa-v3 yarım duyarlıkta sayısal taşma yaptığı için tam duyarlıkla (fp32) "
+                   "eğitildi; diğer BERT modelleri yarım duyarlıkla. Eğitim süreleri bu farkı içerir.")
+
+    # Elle etiketlenmiş 200 yorum (altın standart)
+    gold = safe_csv(config.RESULTS_DIR / "gold" / "gold_karsilastirma.csv")
+    if gold is not None:
+        st.header("Elle etiketlenmiş 200 yorumda başarı")
+        uyum = read_json(config.RESULTS_DIR / "gold" / "gold_uyum.json") or {}
+        st.markdown(
+            "Eğitimde hiç kullanılmayan 200 kısa yorum proje sahibi tarafından **tek tek okunup** "
+            "olumlu/olumsuz olarak etiketlendi (altın standart). Modeller bu etiketlere göre ölçüldü.")
+        if uyum:
+            c = st.columns(3)
+            c[0].metric("Etiketlenen yorum", uyum.get("yorum_sayisi", 200))
+            c[1].metric("IMDb etiketiyle aynı", f"%{100 * uyum.get('imdb_ile_ayni_oran', 0):.0f}")
+            c[2].metric("Cohen kappa (uyum)", f"{uyum.get('cohen_kappa', 0):.2f}")
+            st.caption("Kappa 0,81 ve üzeri 'neredeyse mükemmel uyum' sayılır (Landis ve Koch, 1977). "
+                       "Ayrışan yorumların çoğu alaycı ya da karışık duygulu yorumlardır.")
+        show = [c for c in ["Model", "Aile", "Accuracy", "Macro F1", "ROC AUC", "Hata sayısı"] if c in gold]
+        st.dataframe(gold[show], hide_index=True)
+        fig("g_1_gold_basarim.png")
 
 # ---------------------------------------------------------------- 4. veri & hata
 with tab4:
