@@ -95,13 +95,16 @@ def train_one(key, spec, lr, train_ds, val_ds, tok, out_dir):
     bf16 = half_ok and torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     # Isınma adımı sayısı doğrudan hesaplanır (yeni transformers sürümlerinde
     # warmup_ratio parametresi kaldırıldı).
-    total_steps = math.ceil(len(train_ds) / config.BATCH_SIZE) * config.EPOCHS
+    total_steps = math.ceil(len(train_ds) / config.BATCH_SIZE) * config.EPOCHS  # etkin batch 16
     n_gpu = max(1, torch.cuda.device_count())
     args = make_training_args(
         output_dir=str(out_dir),
         learning_rate=lr,
         # Birden çok GPU varsa (ör. Kaggle T4 x2) etkin batch boyutu aynı kalsın diye bölünür
-        per_device_train_batch_size=max(1, config.BATCH_SIZE // n_gpu),
+        per_device_train_batch_size=max(1, config.BATCH_SIZE // n_gpu // spec.get("grad_accum", 1)),
+        gradient_accumulation_steps=spec.get("grad_accum", 1),
+        max_grad_norm=1.0,
+        logging_nan_inf_filter=False,  # kayıp NaN olursa günlükte açıkça görünsün
         per_device_eval_batch_size=max(1, config.BATCH_SIZE * 2 // n_gpu),
         num_train_epochs=config.EPOCHS,
         weight_decay=config.WEIGHT_DECAY,

@@ -62,6 +62,9 @@ BERT_MODELS = {
                          "sınıflandırma görevlerinde uzun süredir güçlü bir referans.",
             # DeBERTa-v3 yarım duyarlıkta (fp16) taşma yapıp NaN üretiyor; tam duyarlıkla eğitilir
             "fp16": False,
+            # Tam duyarlık daha çok bellek ister: GPU başına batch 4'e bölünür, gradyan
+            # biriktirme ile etkin batch boyutu yine 16 kalır (diğer modellerle aynı koşul)
+            "grad_accum": 2,
         },
     },
     "tr": {
