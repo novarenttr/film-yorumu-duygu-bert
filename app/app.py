@@ -4,6 +4,7 @@
     streamlit run app/app.py
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,12 @@ st.markdown("""
 .stTabs [data-baseweb="tab-list"] {gap: 6px;}
 .stTabs [data-baseweb="tab"] {background: #f4f3f8; border-radius: 10px 10px 0 0; padding: 8px 16px;}
 .stTabs [aria-selected="true"] {background: #1f2a44 !important; color: #fff !important;}
+.flow {display: flex; gap: 10px; margin: 4px 0 18px 0; flex-wrap: wrap;}
+.flow .st {flex: 1 1 200px; background: #fff; border: 1px solid #ececf1; border-radius: 14px;
+           padding: 12px 16px; position: relative; box-shadow: 0 1px 3px rgba(20,20,50,.06);}
+.flow .st .n {font-size: .78rem; font-weight: 700; color: #8e1b2e; letter-spacing: .04em;}
+.flow .st .t {font-size: 1.05rem; font-weight: 700; color: #1f2a44;}
+.flow .st .d {font-size: .84rem; color: #55556a; margin-top: 2px;}
 footer {visibility: hidden;}
 </style>
 """, unsafe_allow_html=True)
@@ -72,6 +79,18 @@ def kpi(col, value, label):
 
 def note(text):
     st.markdown(f'<div class="note">{text}</div>', unsafe_allow_html=True)
+
+
+EN_WORDS = {"the", "a", "an", "and", "is", "was", "it", "this", "of", "to", "in", "i", "but",
+            "film", "movie", "not", "very", "so", "with", "for", "that", "are", "be", "bad", "good"}
+
+
+def looks_english(text):
+    """Kaba dil denetimi: Türkçe harf yoksa ve kelimelerin bir kısmı sık İngilizce kelimeyse."""
+    if re.search(r"[çğışöüÇĞİŞÖÜ]", text):
+        return False
+    words = re.findall(r"[a-zA-Z']+", text.lower())
+    return bool(words) and sum(w in EN_WORDS for w in words) / len(words) >= 0.08
 
 
 def pct(x):
@@ -137,9 +156,23 @@ if comparison is not None:
         kpi(c[3], f"{rep.get('temiz_satir', 0):,}".replace(",", "."), "temizlenmiş film yorumu")
     st.write("")
 
+st.markdown("""
+<div class="flow">
+  <div class="st"><div class="n">1 · VERİ</div><div class="t">25.000 ham film yorumu</div>
+    <div class="d">Stanford IMDb yorumları, olumlu / olumsuz etiketli</div></div>
+  <div class="st"><div class="n">2 · ENFORMASYON</div><div class="t">Temizleme ve keşifsel analiz</div>
+    <div class="d">Tekrarlar atıldı, HTML temizlendi, 6 grafik yorumlandı → <i>Veri ve hatalar</i></div></div>
+  <div class="st"><div class="n">3 · BİLGİ</div><div class="t">6 modelin karşılaştırılması</div>
+    <div class="d">3 BERT ve 3 klasik model aynı koşullarda ölçüldü → <i>Model karşılaştırması</i></div></div>
+  <div class="st"><div class="n">4 · BİLGELİK</div><div class="t">Karar ve eylem önerileri</div>
+    <div class="d">Hangi durumda hangi model kullanılmalı → <i>Öneriler</i></div></div>
+</div>""", unsafe_allow_html=True)
+
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
-    ["📝 Yorum analizi", "📂 Toplu analiz", "📊 Model karşılaştırması", "🔍 Veri ve hatalar",
+    ["📝 Yorum analizi", "📂 Toplu analiz", "🔍 Veri ve hatalar", "📊 Model karşılaştırması",
      "💡 Öneriler", "ℹ️ Proje hakkında"])
+# Sekmeler veri → enformasyon → bilgi → bilgelik sırasını izler
+tab3, tab4 = tab4, tab3
 
 # ---------------------------------------------------------------- 1. tek yorum
 with tab1:
@@ -164,6 +197,9 @@ with tab1:
         elif not chosen:
             st.warning("En az bir model seçin.")
         else:
+            if not looks_english(text):
+                st.warning("Yorum İngilizce görünmüyor. Modeller İngilizce yorumlarla eğitildiği için sonuç "
+                           "güvenilir olmayabilir; yorumu İngilizceye çevirip yeniden denemeniz önerilir.")
             rows = []
             with st.spinner("Modeller yorumu okuyor..."):
                 for k in chosen:
@@ -300,6 +336,34 @@ with tab3:
              "(1 = kusursuz). BERT modelleri 2 adet Tesla T4 GPU ile, klasik modeller işlemciyle eğitildi. "
              "DeBERTa-v3 yarım duyarlıkta sayısal taşma yaptığı için tam duyarlıkla (fp32) eğitildi; "
              "eğitim süresi bu farkı içerir.")
+        st.markdown("##### Sınıf bazında kesinlik (precision) ve duyarlılık (recall)")
+        pc = pd.DataFrame({
+            "Model": t["Model"],
+            "Olumsuz: kesinlik": t["Precision (Olumsuz)"], "Olumsuz: duyarlılık": t["Recall (Olumsuz)"],
+            "Olumlu: kesinlik": t["Precision (Olumlu)"], "Olumlu: duyarlılık": t["Recall (Olumlu)"],
+            "Macro F1 %95 güven aralığı": t["Macro F1 %95 GA"]})
+        st.dataframe(pc.style.format({c: "{:.2%}" for c in pc.columns[1:5]}), hide_index=True, width="stretch")
+        st.caption("Kesinlik: modelin 'olumlu' dediklerinin ne kadarı gerçekten olumlu. Duyarlılık: gerçek "
+                   "olumluların ne kadarını yakaladığı. İki sınıfta da değerler birbirine yakın; modeller bir "
+                   "sınıfı kayırmıyor.")
+        with st.expander("Doğrulama düzeni ve hiperparametre ayarı"):
+            hp = []
+            for k in ["tfidf_lr", "tfidf_svm", "tfidf_nb"]:
+                m = read_json(config.METRIC_DIR / f"{k}.json")
+                if m:
+                    prm = ", ".join(f"{a.split('__')[-1]} = {b}" for a, b in m["en_iyi_parametreler"].items())
+                    hp.append(f"- **{m['model']}**: 5 katlı çapraz doğrulamada en iyi ayar {prm} "
+                              f"(çapraz doğrulama macro F1 = {m['cv_macro_f1']:.3f})".replace("0.", "0,"))
+            st.markdown(
+                "- Veri, sınıf oranı korunarak **%70 eğitim, %15 doğrulama, %15 test** olarak bölündü "
+                "(random_state = 42). Test kümesine yalnızca en sonda bir kez bakıldı.\n"
+                "- Sınıflar dengeli (%50 olumlu, %50 olumsuz) olduğu için sınıf ağırlığı ya da yeniden "
+                "örnekleme gerekmedi.\n"
+                "- Klasik modellerin ayarları **GridSearchCV** ile seçildi (ölçüt: macro F1):\n"
+                + "\n".join("  " + h for h in hp) + "\n"
+                "- BERT modellerinde öğrenme oranı 2e-5, 2 tur (epoch) kullanıldı; her turdan sonra doğrulama "
+                "kümesinde ölçüldü ve en iyi tur seçildi. Ayarlar üç model için aynı tutuldu ki karşılaştırma adil olsun.\n"
+                "- Sonuçların rastlantı olup olmadığı McNemar testi ve %95 güven aralığıyla (bootstrap) sınandı.")
         with st.expander("Bütün ölçütler (sınıf bazında precision / recall, %95 güven aralığı, donanım)"):
             st.dataframe(t, hide_index=True, width="stretch")
         st.write("")
@@ -359,15 +423,46 @@ with tab4:
         kpi(c[3], f"{b['egitim']:,} / {b['dogrulama']:,} / {b['test']:,}".replace(",", "."),
             "eğitim / doğrulama / test")
         st.write("")
-    c1, c2 = st.columns(2)
-    with c1:
-        fig("eda_1_sinif_dagilimi.png")
-        fig("eda_3_uzunluk_kutu.png")
-        fig("eda_6_puan_dagilimi.png")
-    with c2:
-        fig("eda_2_uzunluk_dagilimi.png")
-        fig("eda_5_token_kapsami.png")
-    fig("eda_4_ayirt_edici_kelimeler.png")
+    with st.expander("Veri kaynağı, kullanım izni ve ön işleme adımları", expanded=True):
+        st.markdown(f"""
+**Kaynak ve izin.** Stanford Üniversitesi'nin yayımladığı *Large Movie Review Dataset* (Maas vd., 2011),
+ai.stanford.edu/~amaas/data/sentiment adresinden herkese açık olarak indirilebilir ve araştırma amaçlı
+kullanım için yayımlanmıştır; kullananların Maas vd. (2011) çalışmasına atıf yapması istenir.
+Her yorumun kullanıcı puanı (1-10) vardır: 7 ve üstü **olumlu**, 4 ve altı **olumsuz** etiketlenmiştir
+(5-6 puanlı kararsız yorumlar veri setine alınmamıştır).
+
+| Adım | Ne yapıldı | Neden |
+|---|---|---|
+| Eksik değer | Eksik metin {rep.get('eksik_metin', 0)}, eksik etiket {rep.get('eksik_etiket', 0)} bulundu | Silinecek ya da doldurulacak satır yok |
+| Tekrar eden yorum | {rep.get('yinelenen', 0)} yorum atıldı | Aynı yorum hem eğitimde hem testte olursa başarı olduğundan yüksek görünür |
+| Metin temizleme | HTML etiketleri (`<br />`), bağlantılar ve fazla boşluk silindi | Duygu taşımayan biçim kalıntıları modeli yanıltmasın |
+| Büyük/küçük harf, noktalama | Korundu | BERT modelleri "GREAT!!!" gibi vurguları kendi sözlükleriyle okur |
+| Aykırı (çok uzun) yorumlar | Yorumların %{100 * 0.0739:.1f}'i çok uzun; atılmadı | Gerçek kullanıcı yorumlarıdır; BERT ilk {config.MAX_LEN} alt kelimeyi okur |
+""".replace("%7.4", "%7,4"))
+
+    EDA = [
+        ("eda_1_sinif_dagilimi.png", "Olumlu ve olumsuz yorum sayısı neredeyse eşit (%50,1 olumlu). "
+         "Bu yüzden doğruluk (accuracy) yanıltıcı değildir ve sınıf dengeleme gerekmez."),
+        ("eda_2_uzunluk_dagilimi.png", "Yorumların çoğu 100-300 kelime arasında; sağa çarpık bir dağılım var, "
+         "az sayıda çok uzun yorum bulunuyor. Ortanca uzunluk iki sınıfta da 173 kelime."),
+        ("eda_3_uzunluk_kutu.png", "Olumlu ve olumsuz yorumların uzunlukları birbirine çok yakın. Yani yorumun "
+         "uzunluğu tek başına duyguyu ele vermez; model kelimelerin anlamına bakmak zorundadır."),
+        ("eda_4_ayirt_edici_kelimeler.png", "Olumlu yorumlarda 'superb, wonderful, excellent', olumsuzlarda "
+         "'waste, worst, awful' öne çıkıyor. Klasik TF-IDF modelleri tam olarak bu kelimelere dayanır; "
+         "'not bad' gibi kalıpları ise kaçırabilir."),
+        ("eda_5_token_kapsami.png", "Yorumların %86,4'ü BERT'in okuyabildiği 512 alt kelime sınırının içinde "
+         "kalıyor; geri kalanların yalnızca başı okunuyor."),
+        ("eda_6_puan_dagilimi.png", "En çok 1 ve 10 puanlı uç yorumlar var. 4 ve 7 puanlı ılımlı yorumlar "
+         "daha az ve en zor sınıflandırılanlar bunlar."),
+    ]
+    st.markdown("##### Keşifsel veri analizi: grafikler ve ne anlattıkları")
+    for i in range(0, len(EDA), 2):
+        cols = st.columns(2)
+        for col, (f, yorum) in zip(cols, EDA[i:i + 2]):
+            with col:
+                fig(f)
+                note(yorum)
+                st.write("")
 
     st.subheader("Modeller nerede yanılıyor?")
     fig("k_5_uzunluk_hata.png")
@@ -379,6 +474,24 @@ with tab4:
         if ex is not None:
             with st.expander(f"{title} ({len(ex)} örnek)"):
                 st.dataframe(ex, hide_index=True, width="stretch")
+    st.markdown("##### Bir modelin yanlış bildiği yorumları inceleyin")
+    err_models = {k: v for k, v in {**{k: s["ad"] for k, s in config.BERT_MODELS["en"].items()},
+                                    "tfidf_lr": "TF-IDF + Lojistik Regresyon", "tfidf_svm": "TF-IDF + Doğrusal SVM",
+                                    "tfidf_nb": "TF-IDF + Naive Bayes"}.items()
+                  if (err_dir / f"{k}_hatalar.csv").exists()}
+    if err_models:
+        ek = st.selectbox("Model", list(err_models), format_func=lambda k: err_models[k])
+        ed = safe_csv(err_dir / f"{ek}_hatalar.csv")
+        if ed is not None:
+            st.caption(f"{err_models[ek]} test kümesinde {len(ed)} yorumu yanlış bildi. "
+                       "'guven' sütunu modelin yanlış kararından ne kadar emin olduğunu gösterir.")
+            st.dataframe(ed, hide_index=True, width="stretch", height=260)
+    note("<b>Hata incelemesinden çıkan sonuç:</b> 3.736 test yorumundan yalnızca 46'sında altı modelin hepsi "
+         "yanıldı. Bunlar çoğunlukla karışık duygulu yorumlar ('Loved the movie... but her stiff acting makes it "
+         "very hard to watch'), filmi değil başka bir şeyi (yönetmenin eski filmlerini, oyuncuyu) öven ya da "
+         "eleştiren yorumlar ve olayı uzun uzun anlatıp kendi görüşünü sona bırakan yorumlardır. Bu yorumlar "
+         "insanlar için de zordur.")
+    st.write("")
     diff = safe_csv(config.RESULTS_DIR / "gold" / "gold_imdb_farkli.csv")
     if diff is not None:
         with st.expander(f"İnsan etiketi ile IMDb etiketinin ayrıştığı yorumlar ({len(diff)} örnek)"):
@@ -422,6 +535,25 @@ Hata analizi, bütün modellerin yanıldığı yorumların çoğunlukla ironi, k
 with tab6:
     st.subheader("Proje hakkında")
     st.markdown("""
+**Problem.** Film yapımcıları, dağıtıcılar ve platformlar her gün binlerce izleyici yorumu alır; bunları
+tek tek okumak günler sürer. Hangi yapay zekâ modelinin bu yorumları en doğru ve en ekonomik biçimde
+olumlu/olumsuz diye ayırdığı ise açık değildir: yeni BERT modelleri sürekli çıkıyor, ama aynı koşullarda
+karşılaştırmaları az.
+
+**Hedef kullanıcı ve karar noktası.** Yorumları izleyen pazarlama/içerik ekibi ve duygu analizi sistemi
+kuracak veri analisti. Karar: *"Hangi modeli kullanmalıyım; BERT'in getirdiği ek doğruluk, ek donanım
+ve süre maliyetine değer mi?"*
+
+**Katkı türü: bilimsel katkı.** Aynı problem için birden çok yöntem aynı veri, aynı bölme ve aynı ayarlarla
+karşılaştırıldı. Pang, Lee ve Vaithyanathan (2002) film yorumlarında Naive Bayes, maksimum entropi ve
+SVM'yi karşılaştırmıştı. **Aynı olan:** film yorumu, olumlu/olumsuz sınıflandırma, klasik yöntemler.
+**Farklı olan:** (1) 2023-2025 yılında çıkmış üç BERT modeli eklendi, (2) yalnızca doğruluk değil
+verimlilik (süre, model büyüklüğü) de ölçüldü, (3) çok daha büyük veri (24.902 yorum) kullanıldı,
+(4) sonuçlar elle etiketlenmiş 200 yorumla ve istatistik testiyle (McNemar) doğrulandı.
+
+**Gösterge.** Test kümesinde doğruluk ve macro F1 farkı (en iyi BERT, en iyi klasik yöntemden
+**+5,1 puan** daha doğru), 1000 yorumu tahmin süresi ve eğitim süresi.
+
 **Amaç.** Duygu analizinde güncel BERT tabanlı modelleri **performans** (doğruluk, F1) ve **verimlilik**
 (eğitim süresi, tahmin hızı, model büyüklüğü) açısından aynı veri ve aynı koşullarda karşılaştırmak.
 
