@@ -9,7 +9,8 @@ ARG KOD_SURUMU=1
 RUN git clone --depth 1 https://github.com/novarenttr/film-yorumu-duygu-bert.git app
 WORKDIR /home/user/app
 RUN pip install --no-cache-dir --user torch --index-url https://download.pytorch.org/whl/cpu \
- && pip install --no-cache-dir --user -r requirements.txt
+ && pip install --no-cache-dir --user -r requirements.txt \
+ && pip install --no-cache-dir --user scikit-learn==1.6.1  # klasik modeller bu sürümle kaydedildi
 COPY --chown=user . /home/user/agirliklar
 RUN python scripts/agirlik_yerlestir.py /home/user/agirliklar && rm -rf /home/user/agirliklar
 EXPOSE 8501
