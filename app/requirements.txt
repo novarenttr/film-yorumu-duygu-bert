@@ -1,0 +1,12 @@
+# Streamlit Community Cloud bu dosyayı kullanır (yalnızca arayüz için gerekenler, işlemci/CPU ile çalışır)
+numpy
+pandas
+scikit-learn==1.6.1   # klasik modeller bu sürümle kaydedildi
+joblib
+openpyxl
+torch
+transformers>=4.48
+sentencepiece
+protobuf
+streamlit>=1.40
+altair

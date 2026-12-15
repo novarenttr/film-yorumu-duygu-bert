@@ -98,6 +98,23 @@ def pct(x):
 
 
 BERT_KEYS = list(config.BERT_MODELS["en"])
+
+
+@st.cache_resource(show_spinner=False)
+def agirliklari_hazirla():
+    from src.agirlik_indir import eksik_modeller, eksikleri_indir
+    if not eksik_modeller():
+        return {}
+    with st.spinner("Site ilk kez açılıyor: BERT modelleri indiriliyor (1-3 dakika sürebilir)..."):
+        return eksikleri_indir()
+
+
+indirme_hatalari = agirliklari_hazirla()
+if indirme_hatalari:
+    st.warning("Şu BERT modelleri indirilemedi, şimdilik onlarsız çalışılıyor: "
+               + ", ".join(config.BERT_MODELS["en"][k]["ad"] for k in indirme_hatalari)
+               + ". Sayfayı birkaç dakika sonra yenileyin.")
+    agirliklari_hazirla.clear()
 models = available_models()
 # Sıra: önce BERT modelleri, sonra klasik yöntemler
 models = dict(sorted(models.items(), key=lambda kv: (kv[0] not in BERT_KEYS, kv[0])))
